@@ -1,5 +1,7 @@
 # wang-crypto
 
+English | [简体中文](README-CN.md)
+
 Pure Wang cryptography primitives on lowercase hex byte strings. No host crypto or bitwise operators; VM, native and AOT run the same code.
 
 - AES-128/192/256 ECB block encrypt/decrypt (`AesEncryptBlockHex` / `AesDecryptBlockHex`), FIPS 197 vectors covered.
