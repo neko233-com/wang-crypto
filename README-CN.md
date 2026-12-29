@@ -12,3 +12,5 @@
 - 常量时间十六进制比较（`EqualHex`），以及来自 `Uuid.New` 的随机十六进制字节（`RandomHex`）。
 
 限制：无 AES-GCM/CCM/OCB 认证模式、无 ChaCha20-Poly1305、无非对称密码或内存困难型密钥派生；AES 表按调用重建，大批量处理同一密钥时再考虑吞吐优化。HMAC-SHA1/PBKDF2-HMAC-SHA1 仅用于兼容旧协议（WinZip AES、旧 ZIP 工具），不属于新的密码学推荐方案。
+
+可选 [SCRAM-SHA-256 子包](scram/README-CN.md)，纯协议辅助及正式向量，无网络或隐式随机。旧 `RandomHex` 依赖 `Uuid.New`，不是已验证的密码学安全随机源；安全令牌应使用支持平台上显式 `Crypto.SecureRandomBytes` 的 Result。`EqualHex` 全量比较不等同于编译器级恒定时间认证。

@@ -1,0 +1,84 @@
+// RFC 5802 / 7677 client-side SCRAM-SHA-256 (no channel binding).
+// Explicit printable ASCII credential profile; no network or random fallback.
+import baseenc;
+
+pub class ClientStart {
+    readonly Ok:bool;
+    readonly Error:string;
+    readonly Message:string;
+    private readonly bare:string;
+    private readonly nonce:string;
+}
+pub class ClientFinal {
+    readonly Ok:bool;
+    readonly Error:string;
+    readonly Message:string;
+    private readonly expectedSignature:string;
+    // Fixed-length full comparison, without secret-dependent early exit.
+    // No compiler/microarchitecture constant-time certification is claimed.
+    fn VerifyServerFinal(serverFinal:string)->bool {
+        if(!self.Ok||serverFinal.Len()!=46||!serverFinal.StartsWith("v=")||self.expectedSignature.Len()!=44){return false;}
+        const actual=serverFinal.AsBytes();const expected=self.expectedSignature.AsBytes();
+        if(actual.Len()!=46||expected.Len()!=44){return false;}
+        var mismatch:int64=0;
+        for i in 0..44{const delta=(actual[i+2] as int64)-(expected[i] as int64);mismatch+=delta*delta;}
+        return mismatch==0;
+    }
+}
+fn ascii(value:string,min:int32,max:int32)->bool {
+    if(value.Len()<min||value.Len()>max){return false;}
+    const raw=value.AsBytes();if(raw.Len()<min||raw.Len()>max){return false;}
+    for i in 0..raw.Len(){if(raw[i]<32||raw[i]>126){return false;}}return true;
+}
+fn validNonce(value:string,min:int32,max:int32)->bool {
+    if(!ascii(value,min,max)){return false;}
+    const raw=value.AsBytes();for i in 0..raw.Len(){if(raw[i]==32||raw[i]==44){return false;}}return true;
+}
+fn invalidStart(reason:string)->ClientStart{return new ClientStart{Ok:false,Error:reason,Message:"",bare:"",nonce:""};}
+fn invalidFinal(reason:string)->ClientFinal{return new ClientFinal{Ok:false,Error:reason,Message:"",expectedSignature:""};}
+pub fn ValidCredentials(username:string,password:string)->bool{return ascii(username,1,1024)&&ascii(password,1,1024);}
+pub fn ValidClientNonce(nonce:string)->bool{return validNonce(nonce,16,128);}
+pub fn Start(username:string,nonce:string)->ClientStart {
+    if(!ascii(username,1,1024)||!ValidClientNonce(nonce)){return invalidStart("invalid_scram_start");}
+    const escaped=username.Replace("=","=3D").Replace(",","=2C");
+    const bare="n="+escaped+",r="+nonce;
+    if(bare.Len()>2048){return invalidStart("invalid_scram_start");}
+    return new ClientStart{Ok:true,Error:"",Message:"n,,"+bare,bare:bare,nonce:nonce};
+}
+fn checkedIterations(value:string)->int64 {
+    if(value.Len()<1||value.Len()>6||value.StartsWith("0")){return -1;}
+    var count:int64=0;for i in 0..value.Len(){const digit="0123456789".IndexOf(value.Substr(i,1));if(digit<0){return -1;}count=count*10+digit;if(count>100000){return -1;}}
+    if(count<4096){return -1;}return count;
+}
+fn xorByte(a:int32,b:int32)->int32 {
+    var left=a;var right=b;var result:int32=0;var place:int32=1;
+    for bit in 0..8{result+=((left%2+right%2)%2)*place;left/=2;right/=2;place*=2;}
+    return result;
+}
+pub fn BuildFinal(start:ClientStart,serverFirst:string,password:string)->ClientFinal {
+    if(!start.Ok||!validNonce(start.nonce,16,128)||!ascii(start.bare,5,2048)||!ascii(serverFirst,5,2048)){return invalidFinal("malformed_server_first");}
+    if(!ascii(password,1,1024)){return invalidFinal("unsupported_password_profile");}
+    const fields=serverFirst.Split(",");
+    if(fields.Len()!=3||!fields[0].StartsWith("r=")||!fields[1].StartsWith("s=")||!fields[2].StartsWith("i=")){return invalidFinal("malformed_server_first");}
+    const serverNonce=fields[0].Substr(2,fields[0].Len()-2);
+    if(!validNonce(serverNonce,17,512)||!serverNonce.StartsWith(start.nonce)||serverNonce.Len()<=start.nonce.Len()){return invalidFinal("invalid_server_nonce");}
+    const saltText=fields[1].Substr(2,fields[1].Len()-2);
+    if(saltText.Len()<8||saltText.Len()>88){return invalidFinal("invalid_salt");}
+    const salt=baseenc.base64(true).decode(saltText);
+    if(!salt.ok||salt.data.Len()<8||salt.data.Len()>64||baseenc.base64(true).encode(salt.data)!=saltText){return invalidFinal("invalid_salt");}
+    const iterations=checkedIterations(fields[2].Substr(2,fields[2].Len()-2));
+    if(iterations<0){return invalidFinal("invalid_iterations");}
+    const salted=Crypto.Pbkdf2Sha256Hex(Crypto.HexEncode(password),Crypto.HexEncode(salt.data),iterations);
+    const keyHex=Crypto.HmacSha256Hex(salted,Crypto.HexEncode("Client Key"));
+    const stored=Crypto.Sha256Hex(keyHex);
+    const withoutProof="c=biws,r="+serverNonce;
+    const auth=start.bare+","+serverFirst+","+withoutProof;
+    const signature=Crypto.HmacSha256Hex(stored,Crypto.HexEncode(auth));
+    const key=Crypto.HexDecodeBytes(keyHex);const mask=Crypto.HexDecodeBytes(signature);
+    if(key.Len()!=32||mask.Len()!=32){return invalidFinal("crypto_failure");}
+    var proof=Bytes.New(32);for i in 0..32{proof[i]=xorByte(key[i] as int32,mask[i] as int32);}
+    const serverKey=Crypto.HmacSha256Hex(salted,Crypto.HexEncode("Server Key"));
+    const expected=baseenc.base64(true).encode(Crypto.HexDecodeBytes(Crypto.HmacSha256Hex(serverKey,Crypto.HexEncode(auth))));
+    if(expected.Len()!=44){return invalidFinal("crypto_failure");}
+    return new ClientFinal{Ok:true,Error:"",Message:withoutProof+",p="+baseenc.base64(true).encode(proof),expectedSignature:expected};
+}

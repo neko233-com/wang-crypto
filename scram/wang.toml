@@ -1,0 +1,7 @@
+[package]
+name = "wang-crypto-scram"
+version = "0.1.0"
+entry = "src/Lib.wang"
+description = "Bounded pure protocol SCRAM-SHA-256 proof and signature helper"
+
+[dependencies]

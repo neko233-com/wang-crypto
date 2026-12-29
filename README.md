@@ -12,3 +12,5 @@ Pure Wang cryptography primitives on lowercase hex byte strings. No host crypto 
 - Constant-time hex compare (`EqualHex`) and random hex bytes from `Uuid.New` (`RandomHex`).
 
 Limits: no AES-GCM/CCM/OCB authenticated modes, no ChaCha20-Poly1305, no asymmetric crypto or key derivation memory-hard modes; AES tables are rebuilt per call, favor throughput only after batching keys. HMAC-SHA1/PBKDF2-HMAC-SHA1 are provided for legacy protocol compatibility (WinZip AES, older ZIP tooling), not as new cryptographic recommendations.
+
+Optional [SCRAM-SHA-256 member](scram/README.md): bounded pure challenge/proof/signature helper (ASCII profile, official vectors), no network or implicit RNG. Root remains independent. **Legacy `RandomHex` uses `Uuid.New` and is not a verified CSPRNG**; for secrets use explicit `Crypto.SecureRandomBytes` Result on supported Wang desktop hosts. `EqualHex` performs a full comparison, but no constant-time compiler certification.

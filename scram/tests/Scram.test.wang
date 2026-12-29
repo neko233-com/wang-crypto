@@ -1,0 +1,21 @@
+import "../src/Lib.wang" as scram;
+@Test
+fn Rfc7677ExactProofAndSignature(){
+    const start=scram.Start("user","rOprNGfwEbeRWgbNEkqO");Assert(start.Ok);AssertEq(start.Message,"n,,n=user,r=rOprNGfwEbeRWgbNEkqO");
+    const prefix="r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0";
+    const final=scram.BuildFinal(start,prefix+",s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096","pencil");Assert(final.Ok);
+    AssertEq(final.Message,"c=biws,"+prefix+",p=dHzbZapWIk4jUhN+Ute9ytag9zjfMHgsqmmiz7AndVQ=");
+    Assert(final.VerifyServerFinal("v=6rriTRBi23WpRR/wtup+mMhUZUn/dB5nLTJRsjl95G4="));
+    Assert(!final.VerifyServerFinal("v=7rriTRBi23WpRR/wtup+mMhUZUn/dB5nLTJRsjl95G4="));Assert(!final.VerifyServerFinal("e=invalid-proof"));
+    const wrong=scram.BuildFinal(start,prefix+",s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096","other");Assert(wrong.Ok);Assert(!wrong.VerifyServerFinal("v=6rriTRBi23WpRR/wtup+mMhUZUn/dB5nLTJRsjl95G4="));
+}
+@Test
+fn StrictMalformedChallengeAndCredentialProfile(){
+    const start=scram.Start("a,b=c","abcdefghijklmnopqrstuvwx");Assert(start.Ok);AssertEq(start.Message,"n,,n=a=2Cb=3Dc,r=abcdefghijklmnopqrstuvwx");
+    for nonce in ["short","abcdef ghiijklmnopqrstuvwx","abcdefghijklmnopqrstuvwx,"]{Assert(!scram.Start("user",nonce).Ok);}
+    Assert(!scram.Start("英雄","abcdefghijklmnopqrstuvwx").Ok);Assert(!scram.ValidCredentials("user","茶"));
+    const prefix="r=abcdefghijklmnopqrstuvwx-server,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=";
+    for n in ["0","04096","4095","100001","9999999","4e3","4096,foo=bar"]{const bad=scram.BuildFinal(start,prefix+n,"secret");Assert(!bad.Ok);AssertEq(bad.Message,"");}
+    for bad in ["r=abcdefghijklmnopqrstuvwx,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096","r=othernonceabcdefghijklmnopqrstuvwx,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096","r=abcdefghijklmnopqrstuvwx-server,s=bad,i=4096","r=abcdefghijklmnopqrstuvwx-server,s=W22ZaJ0SNY7soEsUEjb6gR==,i=4096","r=abcdefghijklmnopqrstuvwx-server,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096,i=4096"]{Assert(!scram.BuildFinal(start,bad,"secret").Ok);}
+    Assert(!scram.BuildFinal(start,prefix+"4096","茶").Ok);
+}
