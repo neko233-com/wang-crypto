@@ -1,4 +1,4 @@
-import "../src/lib.wang" as c;
+import "../src/Lib.wang" as WangCrypto;
 
 @Test
 fn aes128_192_256_ecb_fips_vectors() {
@@ -6,24 +6,24 @@ fn aes128_192_256_ecb_fips_vectors() {
     const k128 = "000102030405060708090a0b0c0d0e0f";
     const k192 = "000102030405060708090a0b0c0d0e0f1011121314151617";
     const k256 = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
-    const c128 = c.AesEncryptBlockHex(k128, pt);
-    const c192 = c.AesEncryptBlockHex(k192, pt);
-    const c256 = c.AesEncryptBlockHex(k256, pt);
+    const c128 = WangCrypto.AesEncryptBlockHex(k128, pt);
+    const c192 = WangCrypto.AesEncryptBlockHex(k192, pt);
+    const c256 = WangCrypto.AesEncryptBlockHex(k256, pt);
     AssertEq(c128, "69c4e0d86a7b0430d8cdb78070b4c55a");
     AssertEq(c192, "dda97ca4864cdfe06eaf70a0ec0d7191");
     AssertEq(c256, "8ea2b7ca516745bfeafc49904b496089");
-    AssertEq(c.AesDecryptBlockHex(k128, c128), pt);
-    AssertEq(c.AesDecryptBlockHex(k192, c192), pt);
-    AssertEq(c.AesDecryptBlockHex(k256, c256), pt);
+    AssertEq(WangCrypto.AesDecryptBlockHex(k128, c128), pt);
+    AssertEq(WangCrypto.AesDecryptBlockHex(k192, c192), pt);
+    AssertEq(WangCrypto.AesDecryptBlockHex(k256, c256), pt);
 }
 
 @Test
 fn key_info_and_invalid_inputs() {
-    const k = c.KeyInfo("000102030405060708090a0b0c0d0e0f");
+    const k = WangCrypto.KeyInfo("000102030405060708090a0b0c0d0e0f");
     Assert(k.Valid); AssertEq(k.Bits, 128); AssertEq(k.Rounds, 10);
-    AssertEq(c.KeyInfo("00").Valid, false);
-    AssertEq(c.KeyInfo("00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff").Rounds, 14);
-    AssertEq(c.AesEncryptBlockHex("00", "00112233445566778899aabbccddeeff"), "");
+    AssertEq(WangCrypto.KeyInfo("00").Valid, false);
+    AssertEq(WangCrypto.KeyInfo("00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff").Rounds, 14);
+    AssertEq(WangCrypto.AesEncryptBlockHex("00", "00112233445566778899aabbccddeeff"), "");
 }
 
 @Test
@@ -31,13 +31,13 @@ fn aes128_cbc_nist_vector_and_pkcs7() {
     const key = "2b7e151628aed2a6abf7158809cf4f3c";
     const iv = "000102030405060708090a0b0c0d0e0f";
     const pt = "6bc1bee22e409f96e93d7e117393172a";
-    const ct = c.AesCbcEncryptRawHex(key, iv, pt);
+    const ct = WangCrypto.AesCbcEncryptRawHex(key, iv, pt);
     AssertEq(ct, "7649abac8119b246cee98e9b12e9197d");
-    AssertEq(c.AesCbcDecryptRawHex(key, iv, ct), pt);
-    const enc = c.AesCbcEncryptHex(key, iv, "68656c6c6f");
-    AssertEq(c.AesCbcDecryptHex(key, iv, enc), "68656c6c6f");
-    AssertEq(c.AesCbcEncryptHex(key, iv, "").Len(), 32);
-    AssertEq(c.AesCbcDecryptHex(key, iv, "00"), "");
+    AssertEq(WangCrypto.AesCbcDecryptRawHex(key, iv, ct), pt);
+    const enc = WangCrypto.AesCbcEncryptHex(key, iv, "68656c6c6f");
+    AssertEq(WangCrypto.AesCbcDecryptHex(key, iv, enc), "68656c6c6f");
+    AssertEq(WangCrypto.AesCbcEncryptHex(key, iv, "").Len(), 32);
+    AssertEq(WangCrypto.AesCbcDecryptHex(key, iv, "00"), "");
 }
 
 @Test
@@ -45,9 +45,9 @@ fn aes128_ctr_nist_vector() {
     const key = "2b7e151628aed2a6abf7158809cf4f3c";
     const ctr = "f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff";
     const pt = "6bc1bee22e409f96e93d7e117393172a";
-    const ct = c.AesCtrHex(key, ctr, pt);
+    const ct = WangCrypto.AesCtrHex(key, ctr, pt);
     AssertEq(ct, "874d6191b620e3261bef6864990db6ce");
-    AssertEq(c.AesCtrHex(key, ctr, ct), pt);
+    AssertEq(WangCrypto.AesCtrHex(key, ctr, ct), pt);
 }
 
 @Test
@@ -55,19 +55,19 @@ fn hkdf_rfc5869_case1() {
     const ikm = "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b";
     const salt = "000102030405060708090a0b0c";
     const info = "f0f1f2f3f4f5f6f7f8f9";
-    const okm = c.HkdfSha256Hex(salt, ikm, info, 42);
+    const okm = WangCrypto.HkdfSha256Hex(salt, ikm, info, 42);
     AssertEq(okm, "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865");
-    AssertEq(c.HkdfExpandSha256Hex(c.HkdfExtractSha256Hex(salt, ikm), info, 0), "");
+    AssertEq(WangCrypto.HkdfExpandSha256Hex(WangCrypto.HkdfExtractSha256Hex(salt, ikm), info, 0), "");
 }
 
 @Test
 fn equal_hex_and_random_hex() {
-    Assert(c.EqualHex("deadbeef", "deadbeef"));
-    AssertEq(c.EqualHex("deadbeef", "deadbeee"), false);
-    AssertEq(c.EqualHex("aa", "aaa"), false);
-    const r = c.RandomHex(48);
+    Assert(WangCrypto.EqualHex("deadbeef", "deadbeef"));
+    AssertEq(WangCrypto.EqualHex("deadbeef", "deadbeee"), false);
+    AssertEq(WangCrypto.EqualHex("aa", "aaa"), false);
+    const r = WangCrypto.RandomHex(48);
     AssertEq(r.Len(), 96);
-    Assert(c.EqualHex(r.Substr(0, 32), r.Substr(0, 32)));
+    Assert(WangCrypto.EqualHex(r.Substr(0, 32), r.Substr(0, 32)));
     var i = 0;
     while (i < r.Len()) {
         Assert("0123456789abcdef".IndexOf(r.Substr(i, 1)) >= 0);
@@ -77,27 +77,27 @@ fn equal_hex_and_random_hex() {
 
 @Test
 fn hmac_sha1_rfc2202_vectors() {
-    AssertEq(c.HmacSha1Hex("0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b", Crypto.HexEncode("Hi There")), "b617318655057264e28bc0b6fb378c8ef146be00");
-    AssertEq(c.HmacSha1Hex(Crypto.HexEncode("Jefe"), Crypto.HexEncode("what do ya want for nothing?")), "effcdf6ae5eb2fa2d27416d5f184df9c259a7c79");
+    AssertEq(WangCrypto.HmacSha1Hex("0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b", Crypto.HexEncode("Hi There")), "b617318655057264e28bc0b6fb378c8ef146be00");
+    AssertEq(WangCrypto.HmacSha1Hex(Crypto.HexEncode("Jefe"), Crypto.HexEncode("what do ya want for nothing?")), "effcdf6ae5eb2fa2d27416d5f184df9c259a7c79");
 }
 
 @Test
 fn pbkdf2_hmac_sha1_rfc6070_vectors() {
     const pw = Crypto.HexEncode("password");
     const salt = Crypto.HexEncode("salt");
-    AssertEq(c.Pbkdf2Sha1Hex(pw, salt, 1, 20), "0c60c80f961f0e71f3a9b524af6012062fe037a6");
-    AssertEq(c.Pbkdf2Sha1Hex(pw, salt, 2, 20), "ea6c014dc72d6f8ccd1ed92ace1d41f0d8de8957");
-    AssertEq(c.Pbkdf2Sha1Hex(pw, salt, 4096, 20), "4b007901b765489abead49d926f721d065a429c1");
+    AssertEq(WangCrypto.Pbkdf2Sha1Hex(pw, salt, 1, 20), "0c60c80f961f0e71f3a9b524af6012062fe037a6");
+    AssertEq(WangCrypto.Pbkdf2Sha1Hex(pw, salt, 2, 20), "ea6c014dc72d6f8ccd1ed92ace1d41f0d8de8957");
+    AssertEq(WangCrypto.Pbkdf2Sha1Hex(pw, salt, 4096, 20), "4b007901b765489abead49d926f721d065a429c1");
 }
 
 @Test
 fn aes_ctr_little_endian_counter() {
     const key = "000102030405060708090a0b0c0d0e0f";
-    AssertEq(c.AesCtrLeHex(key, 1, ""), "");
-    const one = c.AesCtrLeHex(key, 1, "00000000000000000000000000000000");
-    AssertEq(one, c.AesEncryptBlockHex(key, "01000000000000000000000000000000"));
-    const two = c.AesCtrLeHex(key, 1, "0000000000000000000000000000000000000000000000000000000000000000");
-    AssertEq(two, c.AesEncryptBlockHex(key, "01000000000000000000000000000000") + c.AesEncryptBlockHex(key, "02000000000000000000000000000000"));
+    AssertEq(WangCrypto.AesCtrLeHex(key, 1, ""), "");
+    const one = WangCrypto.AesCtrLeHex(key, 1, "00000000000000000000000000000000");
+    AssertEq(one, WangCrypto.AesEncryptBlockHex(key, "01000000000000000000000000000000"));
+    const two = WangCrypto.AesCtrLeHex(key, 1, "0000000000000000000000000000000000000000000000000000000000000000");
+    AssertEq(two, WangCrypto.AesEncryptBlockHex(key, "01000000000000000000000000000000") + WangCrypto.AesEncryptBlockHex(key, "02000000000000000000000000000000"));
     const pt = Crypto.HexEncode("winzip aes little endian counter stream");
-    AssertEq(c.AesCtrLeHex(key, 1, c.AesCtrLeHex(key, 1, pt)), pt);
+    AssertEq(WangCrypto.AesCtrLeHex(key, 1, WangCrypto.AesCtrLeHex(key, 1, pt)), pt);
 }

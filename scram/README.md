@@ -7,11 +7,11 @@ external C dependency. Root crypto remains independent. Uses compiler's
 standard `Crypto` SHA-256/HMAC/PBKDF2 and `baseenc`.
 
 ```wang
-import scram;
-const start=scram.Start(user,freshNonce);
+import Scram;
+const start=Scram.Start(user,freshNonce);
 if(start.Ok){
     // Send start.Message exactly once with the chosen protocol's SASL frame.
-    const final=scram.BuildFinal(start,serverFirst,password);
+    const final=Scram.BuildFinal(start,serverFirst,password);
     if(final.Ok){
         // Send final.Message once, only on the same authenticated transport.
         const proved=final.VerifyServerFinal(serverFinal);
@@ -47,3 +47,5 @@ noncanonical padding, low/high/malformed iterations and duplicate attributes.
 No database or external credentials. `wang test tests --strict -j 1` and
 `wang test tests --strict --native -j 1` from this child. Pin this member
 by exact reviewed source in an application v3 lock, no self-referential lock.
+
+Canonical source: use code-visible `WangCrypto` for the root and `Scram` for optional subdir scram; built-in Crypto remains separate. Keep Git distribution identity and old tags unchanged. Mac strict retirement compiler19f2689062bb CWANG=0 ownership clean, root nine exact synthetic vector tests and SCRAM RFC7677 proof/malformed tests 2/2 actual. No new native or live database claim.

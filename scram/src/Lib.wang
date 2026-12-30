@@ -1,6 +1,6 @@
 // RFC 5802 / 7677 client-side SCRAM-SHA-256 (no channel binding).
 // Explicit printable ASCII credential profile; no network or random fallback.
-import baseenc;
+import BaseEnc;
 
 pub class ClientStart {
     readonly Ok:bool;
@@ -64,8 +64,8 @@ pub fn BuildFinal(start:ClientStart,serverFirst:string,password:string)->ClientF
     if(!validNonce(serverNonce,17,512)||!serverNonce.StartsWith(start.nonce)||serverNonce.Len()<=start.nonce.Len()){return invalidFinal("invalid_server_nonce");}
     const saltText=fields[1].Substr(2,fields[1].Len()-2);
     if(saltText.Len()<8||saltText.Len()>88){return invalidFinal("invalid_salt");}
-    const salt=baseenc.base64(true).decode(saltText);
-    if(!salt.ok||salt.data.Len()<8||salt.data.Len()>64||baseenc.base64(true).encode(salt.data)!=saltText){return invalidFinal("invalid_salt");}
+    const salt=BaseEnc.base64(true).decode(saltText);
+    if(!salt.ok||salt.data.Len()<8||salt.data.Len()>64||BaseEnc.base64(true).encode(salt.data)!=saltText){return invalidFinal("invalid_salt");}
     const iterations=checkedIterations(fields[2].Substr(2,fields[2].Len()-2));
     if(iterations<0){return invalidFinal("invalid_iterations");}
     const salted=Crypto.Pbkdf2Sha256Hex(Crypto.HexEncode(password),Crypto.HexEncode(salt.data),iterations);
@@ -78,7 +78,7 @@ pub fn BuildFinal(start:ClientStart,serverFirst:string,password:string)->ClientF
     if(key.Len()!=32||mask.Len()!=32){return invalidFinal("crypto_failure");}
     var proof=Bytes.New(32);for i in 0..32{proof[i]=xorByte(key[i] as int32,mask[i] as int32);}
     const serverKey=Crypto.HmacSha256Hex(salted,Crypto.HexEncode("Server Key"));
-    const expected=baseenc.base64(true).encode(Crypto.HexDecodeBytes(Crypto.HmacSha256Hex(serverKey,Crypto.HexEncode(auth))));
+    const expected=BaseEnc.base64(true).encode(Crypto.HexDecodeBytes(Crypto.HmacSha256Hex(serverKey,Crypto.HexEncode(auth))));
     if(expected.Len()!=44){return invalidFinal("crypto_failure");}
-    return new ClientFinal{Ok:true,Error:"",Message:withoutProof+",p="+baseenc.base64(true).encode(proof),expectedSignature:expected};
+    return new ClientFinal{Ok:true,Error:"",Message:withoutProof+",p="+BaseEnc.base64(true).encode(proof),expectedSignature:expected};
 }
